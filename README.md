@@ -4,7 +4,7 @@
 
 # wound3d
 
-`wound3d` reconstructs a 3D wound model from a video. The pipeline extracts frames, selects sharp images, creates optional
+`wound3d` reconstructs a 3D wound model from a handheld uncalibrated video. The pipeline extracts frames, selects sharp images, creates optional
 masks, performs sparse and dense reconstruction, generates a mesh, and runs mesh-based wound segmentation.
 
 ![Pipeline overview](git_images/Pipeline_Roadmap-Page-2.svg)
@@ -12,7 +12,7 @@ masks, performs sparse and dense reconstruction, generates a mesh, and runs mesh
 ## Features
 
 - Video frame extraction and sharpness-based frame selection
-- Optional conservative, SAM2, DeepSkin, and WoundAmbit masking backends
+- Optional conservative, SAM2, DeepSkin + WoundAmbit masking backends
 - COLMAP feature extraction, matching, dense reconstruction, and Poisson meshing
 - GLOMAP sparse reconstruction
 - Optional AprilTag metric scaling and Rerun visualization/filtering

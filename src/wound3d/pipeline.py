@@ -73,7 +73,6 @@ def run_pipeline(config: PipelineConfig) -> tuple[dict, float]:
             str(paths.sharp_images),
             str(paths.masks),
             Use_SAM2=config.masking.backend == "sam2",
-            Use_DeepSkin=config.masking.backend == "deepskin",
             Use_WoundAmbit=config.masking.backend == "woundambit",
             use_mask_adjustment=config.masking.use_adjustment,
             extrude_masks=config.masking.extrude_masks,

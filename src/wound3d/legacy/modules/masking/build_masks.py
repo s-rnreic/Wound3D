@@ -317,7 +317,7 @@ def _create_deepskin_masks(input_folder: str, wound_only_folder: str, wound_tiss
         # Keep the historical '<image filename>.png' naming convention, e.g. 00001.jpg.png.
         cv2.imwrite(os.path.join(wound_tissue_folder, image_name + ".png"), wound_tissue_mask)
 
-def process_folder(input_folder, output_folder, num_workers=4, Use_SAM2=False, Use_DeepSkin=False, Use_WoundAmbit=False,
+def process_folder(input_folder, output_folder, num_workers=4, Use_SAM2=False, Use_WoundAmbit=False,
                    use_mask_adjustment=False, extrude_masks=False, min_mask_ratio=0.1, max_mask_ratio=0.8,
                    neighbors_count=3, sam2_checkpoint=None, sam2_model_config=None,
                    woundambit_executable=None, woundambit_working_directory=None):
@@ -359,12 +359,6 @@ def process_folder(input_folder, output_folder, num_workers=4, Use_SAM2=False, U
         result = process_video_with_sam2(input_folder, checkpoint, model_cfg)
         save_masks(result, output_folder)
         return
-    
-    elif Use_DeepSkin:
-        print("DeepSkin module found.")
-        wound_only_folder = os.path.join(os.path.dirname(output_folder), 'masks_wound_only')
-        _create_deepskin_masks(input_folder, wound_only_folder, output_folder)
-        mask_outputs_ready = True
     
     elif Use_WoundAmbit:
         import subprocess
@@ -532,7 +526,7 @@ def process_folder(input_folder, output_folder, num_workers=4, Use_SAM2=False, U
     # Apply mask adjustment if requested
     
     # If WoundAmbit failed or was unavailable, use the conservative (LAB-based) fallback
-    if not mask_outputs_ready and not Use_WoundAmbit and not Use_SAM2 and not Use_DeepSkin:
+    if not mask_outputs_ready and not Use_WoundAmbit and not Use_SAM2:
         print("\n" + "="*60)
         print("Running Conservative (LAB-based) Segmentation")
         print("="*60)
