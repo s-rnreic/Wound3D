@@ -188,3 +188,21 @@ dense/poisson.ply
 A project license and citation metadata must be selected before a public release. See
 [docs/release-metadata.md](docs/release-metadata.md). Third-party components retain their own licenses and terms; see
 [docs/third-party-software.md](docs/third-party-software.md).
+
+### Referencing the project
+
+The associated paper is currently unpublished. Until the final publication details are
+available, you can reference the project using the following provisional BibTeX entry:
+
+```bibtex
+@unpublished{Reich2026Wound3D,
+  author = {Reich, Roman and Coauthors},
+  title  = {Wound3D: Video-Based Three-Dimensional Reconstruction and Segmentation of Wounds},
+  year   = {2026},
+  note   = {Unpublished manuscript},
+  url    = {https://github.com/s-rnreic/Wound3D}
+}
+```
+
+Please replace the placeholder author list, title, year, repository URL, and publication
+information once the paper has been accepted or published.
