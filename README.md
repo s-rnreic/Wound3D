@@ -16,7 +16,7 @@ masks, performs sparse and dense reconstruction, generates a mesh, and runs mesh
 - COLMAP feature extraction, matching, dense reconstruction, and Poisson meshing
 - GLOMAP sparse reconstruction
 - Optional AprilTag metric scaling and Rerun visualization/filtering
-- Dense point-cloud post-processing and optional PointCleanNet integration
+- Dense point-cloud post-processing with radial filtering, FPS sampling, and statistical outlier removal
 - Mesh-based wound-edge segmentation
 
 ## Pipeline workflow
@@ -125,7 +125,6 @@ masking:
 
 reconstruction:
   tag_size_m: 0.0123
-  use_pointcleannet: false
 ```
 
 Available masking backends are:

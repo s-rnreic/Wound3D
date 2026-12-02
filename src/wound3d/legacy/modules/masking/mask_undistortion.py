@@ -177,21 +177,3 @@ def _parse_args() -> argparse.Namespace:
 	)
 	return parser.parse_args()
 
-
-def main() -> None:
-	#args = _parse_args()
-    mask_dir =          r"C:\Users\Reich\LocalCoding\COLMAP_Pipline\Experiments\test\masks_wound_only"
-    sparse_model_dir =  r"C:\Users\Reich\LocalCoding\COLMAP_Pipline\Experiments\test\sparse\0"
-    output_dir =        r"C:\Users\Reich\LocalCoding\COLMAP_Pipline\Experiments\test\mask_wound_only_undistorted"
-    undistort_masks_with_colmap(
-		mask_dir=mask_dir,
-		sparse_model_dir=sparse_model_dir,
-		output_dir=output_dir,
-		colmap_exe="colmap",
-		output_type="COLMAP",
-		max_image_size=None,
-	)
-
-
-if __name__ == "__main__":
-	main()

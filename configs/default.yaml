@@ -24,6 +24,5 @@ masking:
 
 reconstruction:
   tag_size_m: 0.0123
-  use_pointcleannet: false
   run_rerun_filter: true
   run_apriltag_scaling: true

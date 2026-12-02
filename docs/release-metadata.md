@@ -9,7 +9,7 @@ redistribution, derivative works, patent rights, and clinical or research restri
 the intended project policy.
 
 The root license does not replace upstream licenses for COLMAP, GLOMAP, DeepSkin,
-PointCleanNet, WoundAmbit, or their models and data.
+WoundAmbit, or their models and data.
 
 ## `CITATION.cff`
 

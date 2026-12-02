@@ -22,7 +22,6 @@ git submodule update --init --recursive
 | Submodule | Purpose | Runtime policy |
 | --- | --- | --- |
 | `external/Deepskin` | Optional DeepSkin masking | Install it in the active environment before selecting `masking.backend: deepskin`. |
-| `external/PointCleanNet` | Optional dense point-cloud cleaning | Configure it as an importable package before enabling `reconstruction.use_pointcleannet`. |
 | `external/WoundAmbit` | Optional wound-only segmentation backend | Install/configure it in its dedicated environment before selecting `masking.backend: woundambit`. DeepSkin is also required in this mode because it produces the combined wound+tissue mask used to remove background. |
 
 No external repository is cloned, modified, or installed during a pipeline run. Pinning is handled through Git submodule

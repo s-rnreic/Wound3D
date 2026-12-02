@@ -139,10 +139,6 @@ def run_pipeline(config: PipelineConfig) -> tuple[dict, float]:
         target_points=100000,
         SOR_std=1.5,
         SOR_n=10,
-        use_pointcleannet=config.use_pointcleannet,
-        pointcleannet_denoise=False,
-        pointcleannet_outliers=False,
-        denoise_iterations=1,
     )
     _log_time(paths.log_file, "DensePostProcessing", elapsed)
 

@@ -32,7 +32,6 @@ class PipelineConfig:
     enhance_option: str | None
     tag_size_m: float
     masking: MaskingConfig
-    use_pointcleannet: bool
 
 
 def _resolve_path(value: str | None) -> Path | None:
@@ -108,5 +107,4 @@ def load_pipeline_config(config_path: str | Path) -> PipelineConfig:
             max_mask_ratio=max_mask_ratio,
             neighbors_count=int(masking_raw.get("neighbors_count", 3)),
         ),
-        use_pointcleannet=bool(reconstruction.get("use_pointcleannet", False)),
     )

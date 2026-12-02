@@ -32,7 +32,6 @@ class PipelineConfig:
     enhance_option: str | None = None
     tag_size_m: float = 0.0123
     masking: MaskingConfig = MaskingConfig()
-    use_pointcleannet: bool = False
     run_rerun_filter: bool = True
     run_apriltag_scaling: bool = True
 
@@ -110,7 +109,6 @@ def load_pipeline_config(config_path: str | Path) -> PipelineConfig:
                 masking_raw.get("woundambit_working_directory"), config_directory
             ),
         ),
-        use_pointcleannet=bool(reconstruction.get("use_pointcleannet", False)),
         run_rerun_filter=bool(reconstruction.get("run_rerun_filter", True)),
         run_apriltag_scaling=bool(reconstruction.get("run_apriltag_scaling", True)),
     )
