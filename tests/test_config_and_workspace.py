@@ -15,9 +15,7 @@ def test_load_pipeline_config_resolves_relative_paths(tmp_path: Path) -> None:
 input_video: input.mp4
 workspace: workspace
 masking:
-  backend: sam2
-  sam2_checkpoint: models/model.pt
-  sam2_model_config: models/config.yaml
+  backend: conservative
 reconstruction:
   run_rerun_filter: false
   run_apriltag_scaling: false
@@ -29,7 +27,7 @@ reconstruction:
 
     assert config.input_video == tmp_path / "input.mp4"
     assert config.workspace == tmp_path / "workspace"
-    assert config.masking.sam2_checkpoint == tmp_path / "models" / "model.pt"
+    assert config.masking.backend == "conservative"
     assert config.run_rerun_filter is False
     assert config.run_apriltag_scaling is False
 

@@ -12,7 +12,7 @@ masks, performs sparse and dense reconstruction, generates a mesh, and runs mesh
 ## Features
 
 - Video frame extraction and sharpness-based frame selection
-- Optional conservative, SAM2, DeepSkin + WoundAmbit masking backends
+- Optional conservative and DeepSkin + WoundAmbit masking backends
 - COLMAP feature extraction, matching, dense reconstruction, and Poisson meshing
 - GLOMAP sparse reconstruction
 - Optional AprilTag metric scaling and Rerun visualization/filtering
@@ -132,7 +132,6 @@ Available masking backends are:
 
 ```text
 conservative
-sam2
 deepskin
 woundambit
 ```

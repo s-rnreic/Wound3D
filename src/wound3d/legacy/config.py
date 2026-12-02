@@ -8,7 +8,7 @@ from typing import Any
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-VALID_MASK_BACKENDS = {"conservative", "sam2", "woundambit"}
+VALID_MASK_BACKENDS = {"conservative", "woundambit"}
 
 
 @dataclass(frozen=True)
@@ -20,8 +20,6 @@ class MaskingConfig:
     min_mask_ratio: float
     max_mask_ratio: float
     neighbors_count: int
-    sam2_checkpoint: Path | None
-    sam2_model_config: Path | None
 
 
 @dataclass(frozen=True)
@@ -109,8 +107,6 @@ def load_pipeline_config(config_path: str | Path) -> PipelineConfig:
             min_mask_ratio=min_mask_ratio,
             max_mask_ratio=max_mask_ratio,
             neighbors_count=int(masking_raw.get("neighbors_count", 3)),
-            sam2_checkpoint=_resolve_path(masking_raw.get("sam2_checkpoint")),
-            sam2_model_config=_resolve_path(masking_raw.get("sam2_model_config")),
         ),
         use_pointcleannet=bool(reconstruction.get("use_pointcleannet", False)),
     )

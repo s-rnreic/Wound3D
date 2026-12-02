@@ -33,10 +33,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-sam2 = []
 pointcleannet = []
 woundambit = []
-all-backends = ["wound3d[sam2,pointcleannet,woundambit]"]
+all-backends = ["wound3d[pointcleannet,woundambit]"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]

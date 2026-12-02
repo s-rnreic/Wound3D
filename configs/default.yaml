@@ -10,16 +10,13 @@ processing:
 
 masking:
   enabled: true
-  # One of: conservative, sam2, woundambit, deepskin
+  # One of: conservative, woundambit, deepskin
   backend: conservative
   use_adjustment: false
   extrude_masks: true
   min_mask_ratio: 0.05
   max_mask_ratio: 0.5
   neighbors_count: 3
-  # Required only when backend is sam2. Relative paths are resolved from this configuration file.
-  sam2_checkpoint: null
-  sam2_model_config: null
   # WoundAmbit supplies wound-only masks. It also requires DeepSkin to create the wound+tissue background-removal masks.
   # The wrapper directory defaults to Pipe_Code/modules/masking/utils. Set it only to override that location.
   woundambit_executable: null

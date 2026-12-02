@@ -13,7 +13,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
-- Optional SAM2, DeepSkin, PointCleanNet, and WoundAmbit backends are explicit preconfigured dependencies.
+- Optional DeepSkin, PointCleanNet, and WoundAmbit backends are explicit preconfigured dependencies.
 - Pipeline runs no longer clone external repositories or install packages dynamically.
 - Legacy `Pipe_Code.main` is now a compatibility launcher for the `wound3d` CLI.
 

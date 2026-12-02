@@ -7,19 +7,6 @@ from concurrent.futures import ProcessPoolExecutor
 import matplotlib.pyplot as plt
 import torch
 import importlib.util
-
-# SAM2 must be installed from the submodule into the active environment, e.g.:
-# python -m pip install -e external/sam2
-# Do not mutate sys.path because that makes the selected SAM2 version dependent
-# on the current working directory and hides installation problems.
-SAM2_AVAILABLE = False
-try:
-    from sam2.build_sam import build_sam2
-    from sam2.sam2_image_predictor import SAM2ImagePredictor
-    SAM2_AVAILABLE = True
-except ImportError:
-    print("SAM2 is not installed. Install the initialized submodule with: python -m pip install -e external/sam2")
-
 import matplotlib.pyplot as plt
 
 
@@ -317,9 +304,9 @@ def _create_deepskin_masks(input_folder: str, wound_only_folder: str, wound_tiss
         # Keep the historical '<image filename>.png' naming convention, e.g. 00001.jpg.png.
         cv2.imwrite(os.path.join(wound_tissue_folder, image_name + ".png"), wound_tissue_mask)
 
-def process_folder(input_folder, output_folder, num_workers=4, Use_SAM2=False, Use_WoundAmbit=False,
+def process_folder(input_folder, output_folder, num_workers=4, Use_WoundAmbit=False,
                    use_mask_adjustment=False, extrude_masks=False, min_mask_ratio=0.1, max_mask_ratio=0.8,
-                   neighbors_count=3, sam2_checkpoint=None, sam2_model_config=None,
+                   neighbors_count=3,
                    woundambit_executable=None, woundambit_working_directory=None):
     """
     Process a folder of images to generate segmentation masks.
@@ -328,8 +315,6 @@ def process_folder(input_folder, output_folder, num_workers=4, Use_SAM2=False, U
         input_folder (str): Path to folder containing input images
         output_folder (str): Path to folder for saving masks (wound+tissue combined)
         num_workers (int): Number of parallel workers (for non-DeepSkin methods)
-        Use_SAM2 (bool): Use SAM2 for segmentation
-        Use_DeepSkin (bool): Use DeepSkin for wound segmentation (default: True)
         use_mask_adjustment (bool): Apply mask adjustment workflow after segmentation
         min_mask_ratio (float): Minimum acceptable mask area ratio (default: 0.1)
         max_mask_ratio (float): Maximum acceptable mask area ratio (default: 0.8)
@@ -345,188 +330,172 @@ def process_folder(input_folder, output_folder, num_workers=4, Use_SAM2=False, U
 
     mask_outputs_ready = False
 
-    if Use_SAM2:
-        if sam2_checkpoint is None or sam2_model_config is None:
-            raise ValueError(
-                "SAM2 masking requires 'sam2_checkpoint' and 'sam2_model_config' in the pipeline configuration."
-            )
-        checkpoint = os.fspath(sam2_checkpoint)
-        model_cfg = os.fspath(sam2_model_config)
-        if not os.path.isfile(checkpoint):
-            raise FileNotFoundError(f"SAM2 checkpoint not found: {checkpoint}")
-        if not os.path.isfile(model_cfg):
-            raise FileNotFoundError(f"SAM2 model configuration not found: {model_cfg}")
-        result = process_video_with_sam2(input_folder, checkpoint, model_cfg)
-        save_masks(result, output_folder)
-        return
-    
-    elif Use_WoundAmbit:
-        import subprocess
-        import shutil
-        import stat
-        import tempfile
-        import uuid
+    import subprocess
+    import shutil
+    import stat
+    import tempfile
+    import uuid
 
-        if woundambit_executable not in (None, "wsl"):
-            raise ValueError(
-                "The legacy WoundAmbit adapter currently supports only 'wsl' as woundambit_executable. "
-                "Configure masking.woundambit_executable: wsl."
-            )
-        default_woundambit_wrapper_directory = Path(__file__).resolve().parent / "utils"
-        woundambit_working_directory = (
-            Path(woundambit_working_directory)
-            if woundambit_working_directory is not None
-            else default_woundambit_wrapper_directory
+    if woundambit_executable not in (None, "wsl"):
+        raise ValueError(
+            "The legacy WoundAmbit adapter currently supports only 'wsl' as woundambit_executable. "
+            "Configure masking.woundambit_executable: wsl."
         )
-        woundambit_working_directory = os.fspath(woundambit_working_directory.resolve())
-        if not os.path.isfile(os.path.join(woundambit_working_directory, "WoundAmbitWrapper.py")):
-            raise FileNotFoundError(
-                "WoundAmbitWrapper.py was not found in the configured/default WoundAmbit wrapper directory: "
-                f"{woundambit_working_directory}"
-            )
-        
-        wound_only_folder = os.path.join(os.path.dirname(output_folder), 'masks_wound_only')
-        wound_tissue_folder = output_folder  # wound + tissue combined
-        os.makedirs(wound_only_folder, exist_ok=True)
-        os.makedirs(wound_tissue_folder, exist_ok=True)
+    default_woundambit_wrapper_directory = Path(__file__).resolve().parent / "utils"
+    woundambit_working_directory = (
+        Path(woundambit_working_directory)
+        if woundambit_working_directory is not None
+        else default_woundambit_wrapper_directory
+    )
+    woundambit_working_directory = os.fspath(woundambit_working_directory.resolve())
+    if not os.path.isfile(os.path.join(woundambit_working_directory, "WoundAmbitWrapper.py")):
+        raise FileNotFoundError(
+            "WoundAmbitWrapper.py was not found in the configured/default WoundAmbit wrapper directory: "
+            f"{woundambit_working_directory}"
+        )
+    
+    wound_only_folder = os.path.join(os.path.dirname(output_folder), 'masks_wound_only')
+    wound_tissue_folder = output_folder  # wound + tissue combined
+    os.makedirs(wound_only_folder, exist_ok=True)
+    os.makedirs(wound_tissue_folder, exist_ok=True)
 
-        print("Generating DeepSkin wound+tissue masks for WoundAmbit background removal...")
-        _create_deepskin_masks(input_folder, wound_only_folder, wound_tissue_folder)
-        mask_outputs_ready = True
-        
-        # Convert Windows paths to WSL paths for the command.
-        # Use wslpath first because mapped/network drives are not always represented by /mnt/<drive>/...
-        def win_to_wsl_path(win_path):
-            normalized = os.path.normpath(win_path)
-            result = subprocess.run(
-                ["wsl", "wslpath", "-a", normalized],
-                capture_output=True,
-                text=True,
-                shell=False,
-            )
-            if result.returncode == 0 and result.stdout.strip():
-                return result.stdout.strip()
-
-            drive_letter = normalized[0].lower()
-            rest = normalized[3:].replace('\\', '/')
-            return f"/mnt/{drive_letter}/{rest}"
-
-        def wsl_dir_exists(wsl_path):
-            escaped = wsl_path.replace("'", "'\\''")
-            check = subprocess.run(
-                ["wsl", "bash", "-lc", f"test -d '{escaped}'"],
-                capture_output=True,
-                text=True,
-                shell=False,
-            )
-            return check.returncode == 0
-
-        def write_woundambit_masks(source_folder, target_folder):
-            for old_name in os.listdir(source_folder):
-                old_path = os.path.join(source_folder, old_name)
-                if not os.path.isfile(old_path):
-                    continue
-                print("renaming masks...")
-                base_name = os.path.splitext(old_name)[0]
-                new_img_name = base_name + ".jpg.png"
-                new_path = os.path.join(target_folder, new_img_name)
-                image = cv2.imread(old_path)
-                if image is None:
-                    continue
-                cv2.imwrite(new_path, image)
-                if os.path.abspath(source_folder) == os.path.abspath(target_folder):
-                    os.remove(old_path)
-
-        output_folder_full = wound_only_folder
-        input_folder_wsl = win_to_wsl_path(input_folder)
-        output_folder_wsl = win_to_wsl_path(output_folder_full)
-
-        stage_dir = None
-        stage_input_win = None
-        stage_output_win = None
-        run_input_wsl = input_folder_wsl
-        run_output_wsl = output_folder_wsl
-
-        if not wsl_dir_exists(input_folder_wsl):
-            print(f"WSL cannot access input path directly: {input_folder_wsl}")
-            print("Staging images to a C-drive temp folder for WoundAmbit.")
-            stage_dir = os.path.join(tempfile.gettempdir(), f"woundambit_staging_{uuid.uuid4().hex}")
-            stage_input_win = os.path.join(stage_dir, "input")
-            stage_output_win = os.path.join(stage_dir, "output")
-            os.makedirs(stage_input_win, exist_ok=True)
-            os.makedirs(stage_output_win, exist_ok=True)
-
-            for entry in os.listdir(input_folder):
-                source = os.path.join(input_folder, entry)
-                if os.path.isfile(source):
-                    shutil.copy2(source, os.path.join(stage_input_win, entry))
-
-            run_input_wsl = win_to_wsl_path(stage_input_win)
-            run_output_wsl = win_to_wsl_path(stage_output_win)
-        
-        woundambit_available = False
-        
-        # Check if WoundAmbit conda environment exists
-        env_check_cmd = "source ~/anaconda3/etc/profile.d/conda.sh && conda env list | grep woundambit"
-        env_check_result = subprocess.run(
-            ["wsl", "bash", "-lc", env_check_cmd],
+    print("Generating DeepSkin wound+tissue masks for WoundAmbit background removal...")
+    _create_deepskin_masks(input_folder, wound_only_folder, wound_tissue_folder)
+    mask_outputs_ready = True
+    
+    # Convert Windows paths to WSL paths for the command.
+    # Use wslpath first because mapped/network drives are not always represented by /mnt/<drive>/...
+    def win_to_wsl_path(win_path):
+        normalized = os.path.normpath(win_path)
+        result = subprocess.run(
+            ["wsl", "wslpath", "-a", normalized],
             capture_output=True,
             text=True,
-            shell=False
+            shell=False,
         )
+        if result.returncode == 0 and result.stdout.strip():
+            return result.stdout.strip()
+
+        drive_letter = normalized[0].lower()
+        rest = normalized[3:].replace('\\', '/')
+        return f"/mnt/{drive_letter}/{rest}"
+
+    def wsl_dir_exists(wsl_path):
+        escaped = wsl_path.replace("'", "'\\''")
+        check = subprocess.run(
+            ["wsl", "bash", "-lc", f"test -d '{escaped}'"],
+            capture_output=True,
+            text=True,
+            shell=False,
+        )
+        return check.returncode == 0
+
+    def write_woundambit_masks(source_folder, target_folder):
+        for old_name in os.listdir(source_folder):
+            old_path = os.path.join(source_folder, old_name)
+            if not os.path.isfile(old_path):
+                continue
+            print("renaming masks...")
+            base_name = os.path.splitext(old_name)[0]
+            new_img_name = base_name + ".jpg.png"
+            new_path = os.path.join(target_folder, new_img_name)
+            image = cv2.imread(old_path)
+            if image is None:
+                continue
+            cv2.imwrite(new_path, image)
+            if os.path.abspath(source_folder) == os.path.abspath(target_folder):
+                os.remove(old_path)
+
+    output_folder_full = wound_only_folder
+    input_folder_wsl = win_to_wsl_path(input_folder)
+    output_folder_wsl = win_to_wsl_path(output_folder_full)
+
+    stage_dir = None
+    stage_input_win = None
+    stage_output_win = None
+    run_input_wsl = input_folder_wsl
+    run_output_wsl = output_folder_wsl
+
+    if not wsl_dir_exists(input_folder_wsl):
+        print(f"WSL cannot access input path directly: {input_folder_wsl}")
+        print("Staging images to a C-drive temp folder for WoundAmbit.")
+        stage_dir = os.path.join(tempfile.gettempdir(), f"woundambit_staging_{uuid.uuid4().hex}")
+        stage_input_win = os.path.join(stage_dir, "input")
+        stage_output_win = os.path.join(stage_dir, "output")
+        os.makedirs(stage_input_win, exist_ok=True)
+        os.makedirs(stage_output_win, exist_ok=True)
+
+        for entry in os.listdir(input_folder):
+            source = os.path.join(input_folder, entry)
+            if os.path.isfile(source):
+                shutil.copy2(source, os.path.join(stage_input_win, entry))
+
+        run_input_wsl = win_to_wsl_path(stage_input_win)
+        run_output_wsl = win_to_wsl_path(stage_output_win)
+    
+    woundambit_available = False
+    
+    # Check if WoundAmbit conda environment exists
+    env_check_cmd = "source ~/anaconda3/etc/profile.d/conda.sh && conda env list | grep woundambit"
+    env_check_result = subprocess.run(
+        ["wsl", "bash", "-lc", env_check_cmd],
+        capture_output=True,
+        text=True,
+        shell=False
+    )
+    
+    woundambit_available = ("woundambit" in env_check_result.stdout or "woundambit" in env_check_result.stderr)
+    
+    if not woundambit_available:
+        print("WARNING: WoundAmbit conda environment 'woundambit' not found.")
+    else:
+        print(f"WoundAmbit environment found. Running WoundAmbit inference...")
+        print(f"  Input folder (WSL):  {run_input_wsl}")
+        print(f"  Output folder (WSL): {run_output_wsl}")
         
-        woundambit_available = ("woundambit" in env_check_result.stdout or "woundambit" in env_check_result.stderr)
+        # Escape single quotes in paths for the shell command
+        input_escaped = run_input_wsl.replace("'", "'\\''")
+        output_escaped = run_output_wsl.replace("'", "'\\''")
         
-        if not woundambit_available:
-            print("WARNING: WoundAmbit conda environment 'woundambit' not found.")
-        else:
-            print(f"WoundAmbit environment found. Running WoundAmbit inference...")
-            print(f"  Input folder (WSL):  {run_input_wsl}")
-            print(f"  Output folder (WSL): {run_output_wsl}")
-            
-            # Escape single quotes in paths for the shell command
-            input_escaped = run_input_wsl.replace("'", "'\\''")
-            output_escaped = run_output_wsl.replace("'", "'\\''")
-            
-            cmd = f"""
-            set -e
-            cd '{win_to_wsl_path(woundambit_working_directory)}'
-            source ~/anaconda3/etc/profile.d/conda.sh
-            conda activate woundambit
-            python WoundAmbitWrapper.py --input_folder '{input_escaped}' --output_folder '{output_escaped}'
-            """
+        cmd = f"""
+        set -e
+        cd '{win_to_wsl_path(woundambit_working_directory)}'
+        source ~/anaconda3/etc/profile.d/conda.sh
+        conda activate woundambit
+        python WoundAmbitWrapper.py --input_folder '{input_escaped}' --output_folder '{output_escaped}'
+        """
 
-            result = subprocess.run(
-                ["wsl", "bash", "-lc", cmd],
-                capture_output=True,
-                text=True,
-            )
+        result = subprocess.run(
+            ["wsl", "bash", "-lc", cmd],
+            capture_output=True,
+            text=True,
+        )
 
-            print("Return code:", result.returncode)
-            print("--- STDOUT ---")
-            print(result.stdout)
-            print("--- STDERR ---")
-            print(result.stderr)
+        print("Return code:", result.returncode)
+        print("--- STDOUT ---")
+        print(result.stdout)
+        print("--- STDERR ---")
+        print(result.stderr)
 
-            if result.returncode == 0:
-                if stage_output_win is not None:
-                    write_woundambit_masks(stage_output_win, wound_only_folder)
-                    shutil.rmtree(stage_dir, ignore_errors=True)
-                else:
-                    write_woundambit_masks(output_folder_full, wound_only_folder)
+        if result.returncode == 0:
+            if stage_output_win is not None:
+                write_woundambit_masks(stage_output_win, wound_only_folder)
+                shutil.rmtree(stage_dir, ignore_errors=True)
             else:
-                print(f"WARNING: WoundAmbit inference failed with return code {result.returncode}.")
-                woundambit_available = False
-                if stage_dir is not None:
-                    shutil.rmtree(stage_dir, ignore_errors=True)
+                write_woundambit_masks(output_folder_full, wound_only_folder)
+        else:
+            print(f"WARNING: WoundAmbit inference failed with return code {result.returncode}.")
+            woundambit_available = False
+            if stage_dir is not None:
+                shutil.rmtree(stage_dir, ignore_errors=True)
 
-        if not woundambit_available:
-            print("WoundAmbit was unavailable; retaining DeepSkin wound-only masks as the fallback.")
-            Use_WoundAmbit = False
-    # Apply mask adjustment if requested
+    if not woundambit_available:
+        print("WoundAmbit was unavailable; retaining DeepSkin wound-only masks as the fallback.")
+        Use_WoundAmbit = False
+# Apply mask adjustment if requested
     
     # If WoundAmbit failed or was unavailable, use the conservative (LAB-based) fallback
-    if not mask_outputs_ready and not Use_WoundAmbit and not Use_SAM2:
+    if not mask_outputs_ready and not Use_WoundAmbit:
         print("\n" + "="*60)
         print("Running Conservative (LAB-based) Segmentation")
         print("="*60)
@@ -585,132 +554,6 @@ def process_folder(input_folder, output_folder, num_workers=4, Use_SAM2=False, U
         print("Mask adjustment complete!")
 
 
-
-def process_image_with_sam2(image_path, checkpoint, model_cfg,  multimask_output=True):
-    if not SAM2_AVAILABLE:
-        print("Error: SAM2 is not available. Cannot process image with SAM2.")
-        return None
-        
-    # Assume model_cfg has the same base name as checkpoint, but with .yaml extension
-    img = cv2.imread(image_path)
-    if img is None:
-        print(f"Error: Could not read image {image_path}")
-        return None
-        
-    if not os.path.exists(model_cfg):
-        print(f"Config file not found for checkpoint {checkpoint}: {model_cfg}")
-        return None
-        
-    print(f"Using checkpoint: {checkpoint}")
-    print(f"Using config: {model_cfg}")
-    
-    try:
-        predictor = SAM2ImagePredictor(build_sam2(model_cfg, checkpoint))
-        
-        points = [[img.shape[1] // 2, img.shape[0] // 2]]
-        input_point = np.array(points, dtype=int)
-        print(input_point)
-        input_label = np.ones(len(input_point), dtype=int)
-        with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
-            predictor.set_image(img)
-            masks, _, _ = predictor.predict(point_coords=input_point,
-                                          point_labels=input_label, multimask_output=multimask_output)
-        return masks
-    except Exception as e:
-        print(f"Error processing image with SAM2: {e}")
-        return None
-
-def process_video_with_sam2(image_folder_path, checkpoint=None, model_cfg=None, input_points=None, interactive=False):
-    if not SAM2_AVAILABLE:
-        print("Error: SAM2 is not available. Cannot process video with SAM2.")
-        return {}
-        
-    try:
-        from sam2.build_sam import build_sam2_video_predictor
-    except ImportError:
-        print("Error: Could not import build_sam2_video_predictor from SAM2.")
-        return {}
-        
-    # Set default paths relative to this script's location
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    if checkpoint is None:
-        checkpoint = os.path.join(script_dir, '..', 'external', 'sam2', 'checkpoints', 'sam2.1_hiera_base_plus.pt')
-    if model_cfg is None:
-        model_cfg = os.path.join(script_dir, '..', 'external', 'sam2', 'sam2', 'configs', 'sam2.1', 'sam2.1_hiera_b+.yaml')
-    checkpoint = os.path.abspath(checkpoint)
-    model_cfg = os.path.abspath(model_cfg)
-    
-    if torch.cuda.is_available():
-        device = torch.device("cuda")
-        if device.type == "cuda":
-            torch.autocast("cuda", dtype=torch.bfloat16).__enter__()
-            if torch.cuda.get_device_properties(0).major >= 8:
-                torch.backends.cuda.matmul.allow_tf32 = True
-                torch.backends.cudnn.allow_tf32 = True
-    else:
-        device = torch.device("cpu")
-
-    predictor = build_sam2_video_predictor(model_cfg, checkpoint)
-
-    frame_names = [
-        p for p in os.listdir(image_folder_path)
-        if os.path.splitext(p)[-1] in [".jpg", ".jpeg", ".JPG", ".JPEG"]
-    ]
-    frame_names.sort(key=lambda p: int(os.path.splitext(p)[0]))
-    inference_state = predictor.init_state(video_path=image_folder_path)
-    predictor.reset_state(inference_state)
-    
-    if input_points is not None:
-        points = input_points
-        labels = np.ones(len(points), dtype=np.int32)
-    elif interactive:
-        if len(frame_names) > 0:
-            frame_idx = min(780, len(frame_names) - 1)  # Use 780 or the last available frame
-            plt.imshow(cv2.cvtColor(cv2.imread(os.path.join(image_folder_path, frame_names[frame_idx])), cv2.COLOR_BGR2RGB))
-            plt.title("Click to select points")
-            plt.axis("off")
-            points = plt.ginput(n=0, timeout=0)
-            plt.close()
-            points = np.array(points, dtype=np.int32)
-            labels = np.ones(len(points), dtype=np.int32)
-        else:
-            print("Warning: No frames available in the folder.")
-            return {}
-    else:
-        img_path = os.path.join(image_folder_path, frame_names[9])
-        img = cv2.imread(img_path)
-        h, w = img.shape[:2]
-        center_x, center_y = w // 2, h // 2
-        radius = int(0.4 * min(h, w) / 2)
-        
-        # Generate 10 random points within the circle
-        points = []
-        while len(points) < 5:
-            x = np.random.randint(center_x - radius, center_x + radius)
-            y = np.random.randint(center_y - radius, center_y + radius)
-            if (x - center_x) ** 2 + (y - center_y) ** 2 <= radius ** 2:
-                points.append([x, y])
-        
-        labels = np.ones(len(points), dtype=np.int32)
-
-        
-        
-    _, out_obj_ids, out_mask_logits = predictor.add_new_points_or_box(
-        inference_state=inference_state,
-        frame_idx=0,
-        obj_id=1,
-        points=points,
-        labels=labels,
-    )
-
-    video_segments = {}
-    for out_frame_idx, out_obj_ids, out_mask_logits in predictor.propagate_in_video(inference_state):
-        video_segments[out_frame_idx] = {
-            out_obj_id: (out_mask_logits[i] > 0.0).cpu().numpy()
-            for i, out_obj_id in enumerate(out_obj_ids)
-        }
-    
-    return video_segments
  
 def save_masks(result, output_path):
     os.makedirs(output_path, exist_ok=True)

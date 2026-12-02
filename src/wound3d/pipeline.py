@@ -72,15 +72,12 @@ def run_pipeline(config: PipelineConfig) -> tuple[dict, float]:
         modules["build_masks"].process_folder(
             str(paths.sharp_images),
             str(paths.masks),
-            Use_SAM2=config.masking.backend == "sam2",
             Use_WoundAmbit=config.masking.backend == "woundambit",
             use_mask_adjustment=config.masking.use_adjustment,
             extrude_masks=config.masking.extrude_masks,
             min_mask_ratio=config.masking.min_mask_ratio,
             max_mask_ratio=config.masking.max_mask_ratio,
             neighbors_count=config.masking.neighbors_count,
-            sam2_checkpoint=config.masking.sam2_checkpoint,
-            sam2_model_config=config.masking.sam2_model_config,
             woundambit_executable=config.masking.woundambit_executable,
             woundambit_working_directory=config.masking.woundambit_working_directory,
         )

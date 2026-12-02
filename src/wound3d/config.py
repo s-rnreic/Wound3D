@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-VALID_MASK_BACKENDS = {"conservative", "sam2", "woundambit", "deepskin"}
+VALID_MASK_BACKENDS = {"conservative", "woundambit", "deepskin"}
 
 
 @dataclass(frozen=True)
@@ -18,8 +18,6 @@ class MaskingConfig:
     min_mask_ratio: float = 0.05
     max_mask_ratio: float = 0.5
     neighbors_count: int = 3
-    sam2_checkpoint: Path | None = None
-    sam2_model_config: Path | None = None
     woundambit_executable: str | None = None
     woundambit_working_directory: Path | None = None
 
@@ -107,8 +105,6 @@ def load_pipeline_config(config_path: str | Path) -> PipelineConfig:
             min_mask_ratio=min_ratio,
             max_mask_ratio=max_ratio,
             neighbors_count=int(masking_raw.get("neighbors_count", 3)),
-            sam2_checkpoint=_resolve_path(masking_raw.get("sam2_checkpoint"), config_directory),
-            sam2_model_config=_resolve_path(masking_raw.get("sam2_model_config"), config_directory),
             woundambit_executable=masking_raw.get("woundambit_executable"),
             woundambit_working_directory=_resolve_path(
                 masking_raw.get("woundambit_working_directory"), config_directory
