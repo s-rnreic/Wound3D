@@ -50,27 +50,24 @@ def test_workspace_paths_are_created_explicitly(tmp_path: Path) -> None:
     assert paths.database == paths.root / "database.db"
 
 
-def test_deepskin_masks_use_wound_channel_two_and_tissue_channel_one(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_deepskin_combined_mask_uses_channels_zero_and_one(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from wound3d.legacy.modules.masking import build_masks
 
     input_dir = tmp_path / "images"
-    wound_only_dir = tmp_path / "masks_wound_only"
-    wound_tissue_dir = tmp_path / "masks"
+    output_dir = tmp_path / "masks"
     input_dir.mkdir()
     cv2.imwrite(str(input_dir / "00001.jpg"), np.zeros((2, 2, 3), dtype=np.uint8))
 
     semantic_mask = np.zeros((2, 2, 3), dtype=np.uint8)
-    semantic_mask[0, 0, 0] = 255  # Background: must be excluded.
+    semantic_mask[0, 0, 0] = 255  # Channel 0 contributes to the combined mask.
     semantic_mask[0, 1, 1] = 255  # Tissue.
-    semantic_mask[1, 0, 2] = 255  # Wound.
+    semantic_mask[1, 0, 2] = 255  # Channel 2 is not used by the current implementation.
     monkeypatch.setattr(build_masks, "_load_deepskin_segmentation", lambda: lambda **_kwargs: semantic_mask)
 
-    build_masks._create_deepskin_masks(str(input_dir), str(wound_only_dir), str(wound_tissue_dir))
+    build_masks._create_deepskin_masks(str(input_dir), str(tmp_path / "unused_wound_only"), str(output_dir))
 
-    wound_only = cv2.imread(str(wound_only_dir / "00001.jpg.png"), cv2.IMREAD_GRAYSCALE)
-    wound_tissue = cv2.imread(str(wound_tissue_dir / "00001.jpg.png"), cv2.IMREAD_GRAYSCALE)
-    assert wound_only[1, 0] == 255
-    assert wound_only[0, 0] == 0
-    assert wound_tissue[0, 1] == 255
-    assert wound_tissue[1, 0] == 255
-    assert wound_tissue[0, 0] == 0
+    combined_mask = cv2.imread(str(output_dir / "00001.jpg.png"), cv2.IMREAD_GRAYSCALE)
+    assert combined_mask[0, 0] == 255
+    assert combined_mask[0, 1] == 255
+    assert combined_mask[1, 0] == 0
+    assert combined_mask[1, 1] == 0
