@@ -64,14 +64,27 @@ src/wound3d/legacy/
 Install the following external programs and make sure they are available on `PATH`:
 
 ```text
-COLMAP
-GLOMAP
+COLMAP 3.12.4 -- Structure-from-Motion and Multi-View Stereo
+       Commit c4a3b30 on 2025-08-05, compiled with CUDA
+GLOMAP 1.1.0 --  Global Structure-from-Motion Revisited
 FFmpeg
 Git
 ```
 
 Python 3.10 or newer is required. A CUDA-capable GPU and a compatible PyTorch/CUDA installation may be required by the
 selected masking backend.
+
+### Validated hardware and software setup
+
+The following setup was used to validate the pipeline on Windows:
+
+```text
+GPU:             NVIDIA GeForce RTX 4060 Laptop GPU
+NVIDIA driver:   591.74
+CUDA reported by driver: 13.1
+COLMAP:          3.12.4, commit c4a3b30, compiled with CUDA
+GLOMAP:          CUDA-enabled Windows build
+```
 
 ### Install the package
 

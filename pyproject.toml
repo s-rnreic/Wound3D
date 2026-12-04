@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,33 +9,33 @@ description = "Video-to-3D wound reconstruction pipeline using COLMAP and GLOMAP
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "numpy",
-    "opencv-python",
-    "matplotlib",
-    "tqdm",
-    "rerun-sdk",
-    "requests",
-    "pandas",
-    "ffmpeg-python",
-    "trimesh",
-    "scikit-image",
-    "torch>=2.5.1",
-    "torchvision>=0.20.1",
-    "open3d",
-    "scikit-learn",
-    "PyYAML>=6.0",
-    "pupil-apriltags",
-    "fpsample",
-    "pyfqmr",
-    "pymeshlab",
-    "plyfile",
-    "scipy",
+    "numpy==2.5.5",
+    "opencv-python==5.1.0.95",
+    "matplotlib==3.11.2",
+    "tqdm==4.70.1",
+    "rerun-sdk==0.45.0",
+    "requests==2.34.2",
+    "pandas==3.1.2",
+    "ffmpeg-python==0.2.0",
+    "trimesh==5.2.2",
+    "scikit-image==0.26.0",
+    "torch==2.15.0",
+    "torchvision==0.29.2",
+    "open3d==0.20.0",
+    "scikit-learn==1.9.1",
+    "PyYAML==6.0.4",
+    "pupil-apriltags==1.0.4.post11",
+    "fpsample==1.0.2",
+    "pyfqmr==0.5.0",
+    "pymeshlab==2025.7.post1",
+    "plyfile==1.1.5",
+    "scipy==1.18.1",
 ]
 
 [project.optional-dependencies]
 woundambit = []
 all-backends = ["wound3d[woundambit]"]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest==9.2.0", "ruff==0.17.6"]
 
 [project.scripts]
 wound3d-pipeline = "wound3d.cli:main"
